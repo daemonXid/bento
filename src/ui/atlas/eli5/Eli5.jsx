@@ -29,7 +29,9 @@ export function ModeSwitch({ on, set }) {
  * @param {{ story: import('../../../atlas/eli5.js').Story, name: string, full?: string | null, avatar?: string | null,
  *   headline: string, like?: string | null, onMode: (on: boolean) => void, onCode: (part: any) => void,
  *   onOpenRepo?: (full: string) => void, countKey: string, extra?: any, top?: any,
- *   countAs?: string, auto?: boolean, begin?: boolean }} props
+ *   countAs?: string, auto?: boolean, begin?: boolean,
+ *   picture?: ((at: number, take: () => void) => any) | null }} props
+ *   picture: what a stop does, shown under its words
  *   begin: its button was pressed before the app was there to answer
  *   auto: it sets off by itself, down and back up once, until you press anything
  *   top: what goes over the headline instead of the project's name and the switch
@@ -50,6 +52,7 @@ export default function Eli5({
   countAs = 'eli5',
   auto = false,
   begin = false,
+  picture = null,
 }) {
   // look → follow → break → mend → done
   const [phase, setPhase] = useState('look');
@@ -96,8 +99,8 @@ export default function Eli5({
   }, [phase, at, out, wrong]);
 
   const go = (i) => {
-    // (the code made it longer, and may have been scrolled to)
-    if (real) card.current?.closest('.wst')?.scrollTo({ top: 0 });
+    // (the code or the picture made it longer, and may have been scrolled to)
+    if (real || (picture && !playing)) card.current?.closest('.wst')?.scrollTo({ top: 0 });
     setReal(false);
     setAt(i);
     if (i === n) say('end');
@@ -222,6 +225,7 @@ export default function Eli5({
         </p>
         <h2>{part.name}</h2>
         <p className="e5-say">{part.say}</p>
+        {picture?.(at, take)}
         {part.real && (
           <div className="e5-real">
             <button
@@ -421,7 +425,7 @@ export default function Eli5({
         />
       </div>
       <div
-        className={`e5-card ${real ? 'is-real' : ''}`}
+        className={`e5-card ${real ? 'is-real' : ''} ${picture && part ? 'has-pic' : ''}`}
         ref={card}
         tabIndex={-1}
         role="group"

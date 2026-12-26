@@ -283,6 +283,20 @@ export async function checkEli5({ page, device, step, base, counted, shots }) {
     assert.equal(await page.getByRole('button', { name: 'Pause' }).count(), 0);
     await tap('.e5-next');
     await says('Stop 3 of 4');
+    // what each stop does is worked out in front of you, and a café can be turned up until it can't tell
+    const heard = page.locator('.e5-hear-say');
+    const cafe = page.locator('.e5-cafe');
+    assert.match(await heard.innerText(), /^\d+ pairs, from \d+ dots\.$/);
+    await cafe.fill('4');
+    await page.locator('.e5-hear-say', { hasText: 'pairs still match the tune' }).waitFor();
+    await tap('.e5-next');
+    await page.locator('.e5-hear-say', { hasText: 'It’s “Ode to Joy”.' }).waitFor();
+    await cafe.fill('8');
+    await page.locator('.e5-hear-say', { hasText: 'Too loud. It can’t tell.' }).waitFor();
+    await cafe.fill('0');
+    await page.locator('.e5-votes .won', { hasText: 'Ode to Joy' }).waitFor();
+    await tap('.e5-back');
+    await says('Stop 3 of 4');
     // its real code is a press away, read from the project at one commit
     const real = page.waitForRequest(
       /raw\.githubusercontent\.com\/worldveil\/dejavu\/[0-9a-f]{40}\//,

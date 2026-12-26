@@ -3,7 +3,9 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { missing, PLAINER, PLAYS, STORIES, storyOf } from '../src/atlas/eli5.js';
+import { cafe } from '../src/atlas/cafe.js';
 import { GUIDES } from '../src/atlas/guides.js';
+import { hear, SONGS } from '../src/atlas/hear.js';
 import { STEP_ICONS } from '../src/atlas/stepIcons.js';
 import { TOY_CODE } from '../src/atlas/toyCode.js';
 import { fresh, isNew, out, toyAsked, TOYS, toyStory } from '../src/atlas/toys.js';
@@ -202,6 +204,19 @@ for (const [q, id] of [
     false,
     'the first visit’s five are always out',
   );
+}
+
+// "Name that song" really does: every tune by itself, one in a café as loud as it is, and not when it's drowned out
+for (const song of SONGS) {
+  const [first, second] = [...hear(song).votes].sort((a, b) => b.best - a.best);
+  assert.equal(first.song, song);
+  assert.ok(first.best > second.best * 2, song);
+}
+{
+  const best = (loud) => hear('Ode to Joy', cafe(), loud).votes.map((v) => v.best);
+  const [bells, joy, star] = best(2);
+  assert.ok(joy > 1.5 * Math.max(bells, star) && joy >= 6, `in a café: ${best(2)}`);
+  assert.ok(Math.max(...best(6)) < 6, `drowned out: ${best(6)}`);
 }
 
 console.log(

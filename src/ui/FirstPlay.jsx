@@ -8,6 +8,7 @@ import { after, TOYS as ALL, toyOf, toyStory } from '../atlas/toys.js';
 import { t } from '../i18n.js';
 import { showAll } from '../web.js';
 import Eli5 from './atlas/eli5/Eli5.jsx';
+import Hear from './atlas/eli5/Hear.jsx';
 
 // (as many as fit in a row)
 const ROW = 5;
@@ -68,6 +69,8 @@ export default function FirstPlay({
         history.replaceState(history.state, '', location.pathname);
     };
   }, [named]);
+  // (how loud the café is, kept from stop to stop)
+  const [loud, setLoud] = useState(0);
   const pick = (i) => {
     setTouched(true);
     onPlay(TOYS[i].full);
@@ -118,6 +121,11 @@ export default function FirstPlay({
         countKey={toy.full}
         auto={first && !touched}
         begin={early.go}
+        picture={
+          toy.id === 'song'
+            ? (at, take) => <Hear at={at} loud={loud} setLoud={setLoud} onTouch={take} />
+            : null
+        }
         onCode={() => {}}
         onMode={() => {
           showAll(toy.full);
