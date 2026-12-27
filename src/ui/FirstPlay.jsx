@@ -9,6 +9,7 @@ import { t } from '../i18n.js';
 import { showAll } from '../web.js';
 import Eli5 from './atlas/eli5/Eli5.jsx';
 import Hear from './atlas/eli5/Hear.jsx';
+import Ways, { getTown } from './atlas/eli5/Ways.jsx';
 
 // (as many as fit in a row)
 const ROW = 5;
@@ -71,6 +72,10 @@ export default function FirstPlay({
   }, [named]);
   // (how loud the café is, kept from stop to stop)
   const [loud, setLoud] = useState(0);
+  // (the streets are on their way before the first stop needs them)
+  useEffect(() => {
+    if (toy.id === 'map') getTown();
+  }, [toy.id]);
   const pick = (i) => {
     setTouched(true);
     onPlay(TOYS[i].full);
@@ -124,7 +129,9 @@ export default function FirstPlay({
         picture={
           toy.id === 'song'
             ? (at, take) => <Hear at={at} loud={loud} setLoud={setLoud} onTouch={take} />
-            : null
+            : toy.id === 'map'
+              ? (at, take) => <Ways at={at} onTouch={take} />
+              : null
         }
         onCode={() => {}}
         onMode={() => {

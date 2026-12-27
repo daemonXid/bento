@@ -854,6 +854,131 @@ button.e5-name {
   height: 44px;
   accent-color: var(--ink);
 }
+/* "The fastest way", working (Ways.jsx): the same place under the words, with two pins on it */
+.e5-ways {
+  height: 140px;
+  cursor: pointer;
+}
+.e5-pin {
+  position: absolute;
+  top: -22px;
+  left: -22px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  touch-action: none;
+  cursor: grab;
+  visibility: hidden;
+  will-change: transform;
+}
+.e5-pin.is-here {
+  visibility: visible;
+}
+.e5-pin i {
+  width: 18px;
+  height: 18px;
+  border: 2.5px solid var(--panel);
+  border-radius: 50%;
+  background: var(--e5-3);
+  box-shadow: 0 1px 5px rgb(0 0 0 / 0.3);
+  transition: transform 0.18s ease-out;
+}
+.e5-pin + .e5-pin i {
+  background: var(--e5-1);
+}
+.e5-pin i::after {
+  content: '';
+  position: absolute;
+  inset: 11px;
+  z-index: -1;
+  border-radius: 50%;
+  background: inherit;
+  opacity: 0;
+}
+.is-new .e5-pin i::after {
+  animation: e5Ask 1.8s ease-out infinite;
+}
+@keyframes e5Ask {
+  from {
+    opacity: 0.5;
+  }
+  to {
+    opacity: 0;
+    transform: scale(2.1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .is-new .e5-pin i::after {
+    animation: none;
+  }
+}
+.e5-pin:hover i {
+  transform: scale(1.15);
+}
+.e5-pin.is-held {
+  z-index: 1;
+  cursor: grabbing;
+}
+.e5-pin.is-held i {
+  transform: scale(1.4);
+}
+.e5-ways a {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  padding: 2px 9px 3px 7px;
+  border-radius: 8px 0 0;
+  background: var(--panel);
+  font: 500 10.5px var(--round);
+  color: var(--ink-3);
+  text-decoration: none;
+}
+.e5-ways-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 44px;
+}
+.e5-ways-row .e5-hear-say {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+.e5-without {
+  flex: none;
+  height: 44px;
+  padding: 0 14px;
+  border: 5px solid transparent;
+  border-radius: 22px;
+  background: var(--bg-2) padding-box;
+  font: 600 13.5px var(--round);
+  color: var(--ink);
+}
+.e5-without[aria-pressed='true'] {
+  background: var(--ink) padding-box;
+  color: var(--bg);
+}
+/* (the map stays put from stop to stop; only the words are new) */
+.has-pic .e5-body:has(.e5-ways) {
+  animation: none;
+}
+.has-pic .e5-body:has(.e5-ways) > :not(.e5-hear, .e5-acts) {
+  animation: e5Say 0.4s ease-out;
+}
+@media (max-width: 760px) {
+  .e5-ways {
+    height: 118px;
+  }
+}
+@media (max-width: 760px) and (max-height: 600px) {
+  .e5-ways {
+    height: 96px;
+  }
+  .e5-without {
+    padding: 0 9px;
+  }
+}
 .is-real .e5-hear {
   display: none;
 }

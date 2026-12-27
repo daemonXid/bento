@@ -314,6 +314,42 @@ export async function checkEli5({ page, device, step, base, counted, shots }) {
       .locator('#root .fp .e5-go', { hasText: 'Ask for the way home' })
       .waitFor({ timeout: 8000 });
     assert.equal(new URL(page.url()).search, '?play=map');
+    // two pins on real streets: the way between them is worked out again wherever they go
+    await tap('.e5-go');
+    const way = page.locator('.e5-ways-row .e5-hear-say');
+    const pin = page.locator('.e5-pin.is-here').first();
+    await page.locator('.e5-hear-say', { hasText: 'Drag a pin' }).waitFor();
+    const spot = async () => {
+      const b = await pin.boundingBox();
+      return [b.x + b.width / 2, b.y + b.height / 2];
+    };
+    const [x, y] = await spot();
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x + 40, y + 12, { steps: 6 });
+    await page.mouse.up();
+    await page.locator('.e5-hear-say', { hasText: /\d+ m and \d+ m away/ }).waitFor();
+    await page.waitForTimeout(300);
+    const [x2, y2] = await spot();
+    assert.ok(Math.abs(x2 - x - 40) < 2 && Math.abs(y2 - y - 12) < 2, `at ${x2 - x}, ${y2 - y}`);
+    // (its arrow keys move it, and not to the next stop)
+    await pin.focus();
+    await page.keyboard.press('ArrowRight');
+    await page.waitForTimeout(700);
+    assert.ok((await spot())[0] > x2 + 8);
+    await says('Stop 1 of 4');
+    await tap('.e5-next');
+    await page.locator('.e5-hear-say', { hasText: /shortcuts\. This trip uses \d+\./ }).waitFor();
+    await tap('.e5-next');
+    await page.locator('.e5-hear-say', { hasText: 'corners checked' }).waitFor();
+    const few = parseInt(await way.innerText());
+    await tap('.e5-without');
+    await page.locator('.e5-without[aria-pressed="true"]').waitFor();
+    assert.ok(parseInt(await way.innerText()) > few * 5, `${few}, then ${await way.innerText()}`);
+    await tap('.e5-next');
+    await page.locator('.e5-hear-say', { hasText: /opened into \d+ bits of street/ }).waitFor();
+    await page.goto(`${base}/try/?play=map`);
+    await page.locator('#root .fp .e5-go').waitFor();
     await tap(page.locator('.fp-tabs').getByRole('button', { name: 'QR codes' }));
     await page.locator('#root .fp .e5-go', { hasText: 'Make one' }).waitFor();
     assert.equal(new URL(page.url()).search, '?play=qr');

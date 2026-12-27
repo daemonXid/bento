@@ -5,6 +5,7 @@ Write for learners, not for developers.
 
 ## Unreleased
 
+- **“The fastest way” really finds one** (in your browser): drag two pins across the middle of Paris and watch it find the nearest roads, use its shortcuts and open them back up into streets. Turn the shortcuts off to see how much more it would have to check.
 - **“Name that song” really names one** (in your browser): see the picture it makes of a tune, the dots it keeps and the pairs it ties, then turn up a real café until it can’t tell any more. **Hear it** plays what it’s listening to.
 - **A new walkthrough each day until December 30**: how an app knows what you’ll like, how big files get small, how your phone knows where you are, how a chess computer picks its move, and how your inbox spots spam. The newest comes first on Learn.
 - **On a phone, the first screen in your browser is there almost at once**, even on a slow connection, and a press made before Bento has finished loading still counts.

@@ -4,6 +4,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { missing, PLAINER, PLAYS, STORIES, storyOf } from '../src/atlas/eli5.js';
 import { cafe } from '../src/atlas/cafe.js';
+import { PARIS } from '../src/atlas/paris.js';
+import { ready } from '../src/atlas/ways.js';
 import { GUIDES } from '../src/atlas/guides.js';
 import { hear, SONGS } from '../src/atlas/hear.js';
 import { STEP_ICONS } from '../src/atlas/stepIcons.js';
@@ -217,6 +219,34 @@ for (const song of SONGS) {
   const [bells, joy, star] = best(2);
   assert.ok(joy > 1.5 * Math.max(bells, star) && joy >= 6, `in a café: ${best(2)}`);
   assert.ok(Math.max(...best(6)) < 6, `drowned out: ${best(6)}`);
+}
+
+// "The fastest way" really is: as quick as looking everywhere, for a fraction of the looking, and in one unbroken line
+{
+  const town = ready(PARIS);
+  let seed = 7;
+  const any = (n) => ((seed = (seed * 16807) % 2147483647) / 2147483647) * n;
+  let checked = 0;
+  let without = 0;
+  for (let i = 0; i < 400; i++) {
+    const s = town.near(any(PARIS.w), any(PARIS.h));
+    // (some of them only just down the road)
+    const e = i % 5 ? town.near(any(PARIS.w), any(PARIS.h)) : town.near(s.x + any(60), s.y + 9);
+    const quick = town.quick(s, e);
+    const slow = town.slow(s, e);
+    assert.ok(Math.abs(quick.w - slow.w) < 1e-6, `trip ${i}: ${quick.w}, not ${slow.w}`);
+    const { line } = quick;
+    assert.ok(Math.hypot(line[0][0] - s.x, line[0][1] - s.y) < 0.01);
+    assert.ok(Math.hypot(line.at(-1)[0] - e.x, line.at(-1)[1] - e.y) < 0.01);
+    line
+      .slice(1)
+      .forEach(([x, y], k) =>
+        assert.ok(Math.hypot(x - line[k][0], y - line[k][1]) < 400, `trip ${i} jumps`),
+      );
+    checked += quick.seen.flat().length;
+    without += slow.seen.length;
+  }
+  assert.ok(checked * 8 < without, `${checked} against ${without}`);
 }
 
 console.log(
