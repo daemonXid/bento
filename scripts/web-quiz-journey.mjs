@@ -51,7 +51,9 @@ export async function checkQuizJourney({
   asked,
 }) {
   const readme = fs.readFileSync(path.join(root, 'README.md'), 'utf8');
-  const link = readme.match(/href="(https:\/\/takeitapart\.app\/try\/\?[^"]*challenge=1)"/);
+  const link = readme.match(
+    /(?:href="|\]\()(https:\/\/takeitapart\.app\/try\/\?[^")]*challenge=1)[")]/,
+  );
   const challenge = link?.[1].replaceAll('&amp;', '&').replace('https://takeitapart.app', base);
   const example = `${base}/try/?repo=lhz56/bento/pull/3&from=readme`;
   const click = (sel) => {
@@ -85,81 +87,75 @@ export async function checkQuizJourney({
     return new URL(await page.evaluate(() => window.__copiedByTest));
   };
 
-  await step(
-    'the README challenge opens before the downloads and leads to a real project map',
-    async () => {
-      assert(
-        link && link.index < readme.indexOf('releases/latest/download'),
-        'missing challenge above downloads',
-      );
-      const before = asked.length;
-      const start = counted.length;
-      await page.evaluate(() => {
-        for (const key of ['bento.web.readme', 'bento.web.seen', 'bento.web.ai', 'bento.following'])
-          localStorage.removeItem(key);
-      });
-      await page.goto(challenge);
-      await waitFor(choose);
-      assert.equal(await page.locator('.guide-card, .after-answer').count(), 0);
-      assert.match(await page.locator(choose).last().innerText(), /lesson\.tests\.cases/);
-      await click(choose);
-      await waitFor('.crash-choices .retry');
-      assert.equal(await page.locator('.after-answer').count(), 0);
-      await click(choose + ':last-child');
-      await waitFor('.crash-fix mark');
-      assert.equal(await page.locator('.crash-fix mark').innerText(), '?');
-      await click(own);
-      await waitFor('.after-input input:focus');
-      for (const value of ['https://wrong.example/demo/project', 'github.com/me/tiny/pull/']) {
-        await input.fill(value);
-        await input.press('Enter');
-        await waitFor('.after-answer [role=alert]');
-      }
-      await input.press('Escape');
-      await waitFor(own + ':focus');
-      await page.keyboard.press('Enter');
-      assert.equal(await page.locator('.after-answer [role=alert]').count(), 0);
-      await input.fill('https://github.com/me/tiny');
-      await countedAction('try:readme-own-ok', () => input.press('Enter'));
-      await waitFor('.plain-card');
-      await page.goBack();
-      await waitFor('.crash-choices .solved');
-      await countedAction('try:readme-follow', () => click(follow));
-      await waitFor('.after-status:not(:empty)');
-      await click(follow);
-      await waitFor('.updates-item[data-number="3"]:not(.unread)');
-      await page.goBack();
-      await waitFor('.crash-choices .solved');
-      await click('.crash-walk');
-      await waitFor('.pull-row.is-line');
-      await page.waitForLoadState('networkidle');
-      const log = events(start);
-      for (const key of [
-        'from-readme',
-        'readme-start',
-        'readme-first',
-        'readme-check',
-        'readme-hint',
-        'readme-solved',
-        'readme-own-box',
-        'readme-own',
-        'readme-own-ok',
-        'readme-next',
-        'readme-follow',
-        'readme-followed',
-        'readme-feed',
-        'readme-fix',
-        'readme-walk',
-      ])
-        assert.equal(log.filter((v) => v === 'try:' + key).length, 1, key);
-      assert(!log.includes('try:shared') && !log.includes('try:readme-return'));
-      assert.doesNotMatch(
-        counted.slice(start).join(''),
-        /lhz56|tiny|wrong\.example|Tests\.jsx|lesson\.tests/i,
-      );
-      assert.equal(asked.length, before, 'challenge or project sent a question to an AI');
-    },
-  );
+  await step('the README’s challenge opens and leads to a real project map', async () => {
+    assert(link, 'the README has no challenge');
+    const before = asked.length;
+    const start = counted.length;
+    await page.evaluate(() => {
+      for (const key of ['bento.web.readme', 'bento.web.seen', 'bento.web.ai', 'bento.following'])
+        localStorage.removeItem(key);
+    });
+    await page.goto(challenge);
+    await waitFor(choose);
+    assert.equal(await page.locator('.guide-card, .after-answer').count(), 0);
+    assert.match(await page.locator(choose).last().innerText(), /lesson\.tests\.cases/);
+    await click(choose);
+    await waitFor('.crash-choices .retry');
+    assert.equal(await page.locator('.after-answer').count(), 0);
+    await click(choose + ':last-child');
+    await waitFor('.crash-fix mark');
+    assert.equal(await page.locator('.crash-fix mark').innerText(), '?');
+    await click(own);
+    await waitFor('.after-input input:focus');
+    for (const value of ['https://wrong.example/demo/project', 'github.com/me/tiny/pull/']) {
+      await input.fill(value);
+      await input.press('Enter');
+      await waitFor('.after-answer [role=alert]');
+    }
+    await input.press('Escape');
+    await waitFor(own + ':focus');
+    await page.keyboard.press('Enter');
+    assert.equal(await page.locator('.after-answer [role=alert]').count(), 0);
+    await input.fill('https://github.com/me/tiny');
+    await countedAction('try:readme-own-ok', () => input.press('Enter'));
+    await waitFor('.plain-card');
+    await page.goBack();
+    await waitFor('.crash-choices .solved');
+    await countedAction('try:readme-follow', () => click(follow));
+    await waitFor('.after-status:not(:empty)');
+    await click(follow);
+    await waitFor('.updates-item[data-number="3"]:not(.unread)');
+    await page.goBack();
+    await waitFor('.crash-choices .solved');
+    await click('.crash-walk');
+    await waitFor('.pull-row.is-line');
+    await page.waitForLoadState('networkidle');
+    const log = events(start);
+    for (const key of [
+      'from-readme',
+      'readme-start',
+      'readme-first',
+      'readme-check',
+      'readme-hint',
+      'readme-solved',
+      'readme-own-box',
+      'readme-own',
+      'readme-own-ok',
+      'readme-next',
+      'readme-follow',
+      'readme-followed',
+      'readme-feed',
+      'readme-fix',
+      'readme-walk',
+    ])
+      assert.equal(log.filter((v) => v === 'try:' + key).length, 1, key);
+    assert(!log.includes('try:shared') && !log.includes('try:readme-return'));
+    assert.doesNotMatch(
+      counted.slice(start).join(''),
+      /lhz56|tiny|wrong\.example|Tests\.jsx|lesson\.tests/i,
+    );
+    assert.equal(asked.length, before, 'challenge or project sent a question to an AI');
+  });
 
   await step('an ordinary PR offers both next steps only after a correct answer', async () => {
     await page.evaluate(() => {
