@@ -1,6 +1,6 @@
 // The first thing someone new sees on the web version: not a list of things to pick, but one already here to play with.
 // A few to switch between (atlas/toys.js), told without fetching anything. WebStart.jsx puts the box for your own under it.
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { GUIDES } from '../atlas/guides.js';
 import { STEP_ICONS } from '../atlas/stepIcons.js';
 import { TOY_CODE } from '../atlas/toyCode.js';
@@ -63,7 +63,7 @@ export default function FirstPlay({
   const [touched, setTouched] = useState(early.go || !!early.tab);
   // (its own address while it's open, so it can be sent to someone; the one that only plays by itself has none)
   const named = !first || touched ? toy.id : null;
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!named) return undefined;
     // (on the site each has a page of its own, so a copied address shows what it is: scripts/build-challenge-links.mjs)
     const own = TRY === './' ? `${location.pathname}?play=${named}` : `${TRY}${named}/`;
