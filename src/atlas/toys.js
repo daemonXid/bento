@@ -227,6 +227,9 @@ export const toyAsked = (question) => {
   return out().find((x) => x.id === id) || null;
 };
 
+/** Its own page, with its own preview. @param {{ id: string }} toy */
+export const walkPath = ({ id }) => `/try/${id}/`;
+
 /** The one a link asks for: /try/?play=song @param {string | null} id */
 export const toyNamed = (id) => out().find((x) => x.id === id)?.full || null;
 

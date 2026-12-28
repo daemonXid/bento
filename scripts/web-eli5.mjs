@@ -207,6 +207,11 @@ export async function checkEli5({ page, device, step, base, counted, shots }) {
       await tap(page.locator('.e5-sense').getByRole('button', { name: 'Sort of' }));
       await page.locator('.e5-sense', { hasText: 'Thanks' }).waitFor();
       assert.equal(sent('eli5-sense-some'), 1);
+      // where it comes from, in one line
+      assert.equal(
+        await page.locator('.e5-star a').getAttribute('href'),
+        'https://github.com/lhz56/bento',
+      );
       // the next one starts here too
       await tap(page.locator('.e5-more button', { hasText: 'QR codes' }));
       await page.locator('#root .fp .e5-go', { hasText: 'Make one' }).waitFor();
@@ -307,13 +312,13 @@ export async function checkEli5({ page, device, step, base, counted, shots }) {
       (await page.locator('.e5-src').getAttribute('href')) || '',
       /^https:\/\/github\.com\/worldveil\/dejavu\/blob\/[0-9a-f]{40}\/.+#L\d+-L\d+$/,
     );
-    assert.equal(new URL(page.url()).search, '?play=song');
+    assert.equal(new URL(page.url()).pathname, '/try/song/');
     // a link to one: there at once, waiting for you, and its address stays until you leave it
     await page.goto(`${base}/try/?play=map`);
     await page
       .locator('#root .fp .e5-go', { hasText: 'Ask for the way home' })
       .waitFor({ timeout: 8000 });
-    assert.equal(new URL(page.url()).search, '?play=map');
+    assert.equal(new URL(page.url()).pathname, '/try/map/');
     // two pins on real streets: the way between them is worked out again wherever they go
     await tap('.e5-go');
     const way = page.locator('.e5-ways-row .e5-hear-say');
@@ -352,10 +357,20 @@ export async function checkEli5({ page, device, step, base, counted, shots }) {
     await page.locator('#root .fp .e5-go').waitFor();
     await tap(page.locator('.fp-tabs').getByRole('button', { name: 'QR codes' }));
     await page.locator('#root .fp .e5-go', { hasText: 'Make one' }).waitFor();
-    assert.equal(new URL(page.url()).search, '?play=qr');
+    assert.equal(new URL(page.url()).pathname, '/try/qr/');
     await tap('.fp-back');
     await page.locator('.wst-toys button').first().waitFor();
     assert.equal(new URL(page.url()).search, '');
+    assert.equal(new URL(page.url()).pathname, '/try/');
+    // its own page says what it is before it's opened (for the picture a sent link shows), and opens on it
+    const html = await (await page.request.get(`${base}/try/map/`)).text();
+    assert.match(html, /<meta property="og:title" content="How does a map find/);
+    assert.match(html, /<meta property="og:image" content="[^"]+\/media\/walkthroughs\/map\.png"/);
+    await page.goto(`${base}/try/map/`);
+    await page.locator('#root .fp .e5-go', { hasText: 'Ask for the way home' }).waitFor();
+    assert.equal(new URL(page.url()).pathname, '/try/map/');
+    await page.reload();
+    await page.locator('#root .fp .e5-go', { hasText: 'Ask for the way home' }).waitFor();
   });
 
   await step('asking about one of them opens it, from Learn or anywhere', async () => {

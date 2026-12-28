@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { missing } from '../../../atlas/eli5.js';
 import { STEP_ICONS } from '../../../atlas/stepIcons.js';
 import { after } from '../../../atlas/toys.js';
-import { used, usedOnce } from '../../../web.js';
+import { used, usedOnce, WEB } from '../../../web.js';
 import Block, { TONE } from './Block.jsx';
 import Lines, { LinesLink } from './Lines.jsx';
 import Sense from './Sense.jsx';
@@ -359,6 +359,19 @@ export default function Eli5({
           layers, each with one job.
         </p>
         <Sense />
+        {WEB && (
+          <p className="e5-star">
+            Bento is free and open source.{' '}
+            <a
+              href="https://github.com/lhz56/bento"
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => used('eli5-star')}
+            >
+              Star it on GitHub
+            </a>
+          </p>
+        )}
         {onOpenRepo && (
           <div className="e5-more">
             <b>Take apart another</b>

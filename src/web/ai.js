@@ -2,6 +2,7 @@
 // models), it hands this browser a key of your own, and every question goes from your browser straight to it. The key
 // stays in this browser's storage: it's never in a backup or a link, lesson code (workers, a sandboxed frame) can't
 // read it, and Bento never sees it. Sign-in is OAuth with PKCE, so the code in the address bar is useless by itself.
+import { TRY } from './base.js';
 import { PROMPT_LANGUAGE } from './language.js';
 
 const KEY = 'bento.web.ai';
@@ -60,7 +61,7 @@ export async function connect(then) {
   const url = new URL('/auth', BASE);
   url.search = String(
     new URLSearchParams({
-      callback_url: location.origin + location.pathname,
+      callback_url: new URL(TRY, location.href).href,
       code_challenge: challenge,
       code_challenge_method: 'S256',
       state,

@@ -1009,6 +1009,19 @@ button.e5-name {
   }
 }
 
+/* where it comes from, said once it's mended */
+.e5-star {
+  margin: 12px 0 0;
+  font: 500 15px/1.5 var(--round);
+  color: var(--ink-3);
+}
+.e5-star a {
+  display: inline-block;
+  padding: 10px 0;
+  font-weight: 650;
+  color: var(--accent-ink);
+}
+
 /* one question at the end (Sense.jsx) */
 .e5-sense {
   display: flex;

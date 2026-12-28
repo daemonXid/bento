@@ -7,6 +7,7 @@ import { TOY_CODE } from '../atlas/toyCode.js';
 import { after, TOYS as ALL, toyOf, toyStory } from '../atlas/toys.js';
 import { t } from '../i18n.js';
 import { showAll } from '../web.js';
+import { TRY } from '../web/base.js';
 import Eli5 from './atlas/eli5/Eli5.jsx';
 import Hear from './atlas/eli5/Hear.jsx';
 import Ways, { getTown } from './atlas/eli5/Ways.jsx';
@@ -64,10 +65,15 @@ export default function FirstPlay({
   const named = !first || touched ? toy.id : null;
   useEffect(() => {
     if (!named) return undefined;
-    history.replaceState(history.state, '', `${location.pathname}?play=${named}`);
+    // (on the site each has a page of its own, so a copied address shows what it is: scripts/build-challenge-links.mjs)
+    const own = TRY === './' ? `${location.pathname}?play=${named}` : `${TRY}${named}/`;
+    history.replaceState(history.state, '', own);
     return () => {
-      if (/^\?play=/.test(location.search))
-        history.replaceState(history.state, '', location.pathname);
+      if (TRY === './') {
+        if (/^\?play=/.test(location.search))
+          history.replaceState(history.state, '', location.pathname);
+      } else if (location.pathname === own)
+        history.replaceState(history.state, '', TRY + location.search + location.hash);
     };
   }, [named]);
   // (how loud the café is, kept from stop to stop)

@@ -3,6 +3,7 @@
 // app's (electron/atlas-core.cjs). No server of Bento's and no AI is involved.
 import * as coreNs from '../../electron/atlas-core.cjs';
 import { fillTree, partOnly } from '../atlas/bigTree.js';
+import { TRY } from './base.js';
 import { gh, getToken } from './github.js';
 
 // (bundled, its names are on the namespace; in Node, which the tests run in, they're on its default)
@@ -124,7 +125,7 @@ export async function nearby(full) {
  * @param {string} full @returns {Promise<(Map<string, number> & { cut?: boolean, part?: boolean }) | null>}
  */
 async function savedList(full) {
-  const res = await fetch(`./lists/${listName(full)}`).catch(() => null);
+  const res = await fetch(`${TRY}lists/${listName(full)}`).catch(() => null);
   const list = res?.ok ? await res.json().catch(() => null) : null;
   return Array.isArray(list?.files)
     ? Object.assign(new Map(list.files), { cut: !!list.cut, part: !!list.part })

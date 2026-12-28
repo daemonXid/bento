@@ -15,6 +15,7 @@ import { WEB, count, dayOf, readmeVisit, used, visit } from './web.js';
 import { browserVisit } from './web/changeReturns.js';
 import WebBar from './ui/WebBar.jsx';
 import { keepFresh } from './web/fresh.js';
+import { TOYS } from './atlas/toys.js';
 // macOS draws its window buttons over the top-left corner: pages leave room for them when the sidebar is closed
 if (IS_MAC) document.body.classList.add('mac');
 // Windows: Bento's own screens say "PC" where they'd say "Mac" (winwords.js)
@@ -31,6 +32,14 @@ if (WEB) {
     const url = new URL(location.href);
     url.pathname = '/try/';
     url.searchParams.set('challenge', shared[1]);
+    history.replaceState(history.state, '', url);
+  }
+  // A walkthrough's own page (/try/map/), made the same way (ui/FirstPlay.jsx shows this address again while it's open)
+  const walk = location.pathname.match(/^\/try\/([a-z]+)\/(?:index\.html)?$/)?.[1];
+  if (walk && TOYS.some((x) => x.id === walk)) {
+    const url = new URL(location.href);
+    url.pathname = '/try/';
+    url.searchParams.set('play', walk);
     history.replaceState(history.state, '', url);
   }
   const visiting = visit();
