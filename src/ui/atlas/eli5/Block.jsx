@@ -9,7 +9,7 @@ export const TONE = ['var(--e5-1)', 'var(--e5-2)', 'var(--e5-3)', 'var(--e5-4)',
 
 const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 // (already on the screen, open, before the app was: public/first.js)
-const shown = () => !!document.getElementById('first');
+export const shown = () => !!document.getElementById('first');
 
 const Plate = (props) => (
   <rect x="-50" y="-50" width="100" height="100" rx="16" transform={face} {...props} />

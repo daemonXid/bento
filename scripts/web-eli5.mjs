@@ -278,8 +278,24 @@ export async function checkEli5({ page, device, step, base, counted, shots }) {
       localStorage.removeItem('bento.eli5');
     });
     await page.goto(`${base}/try/`);
+    // (it sets off soon after it's there: nobody waits long to see something happen)
+    await page.locator('#root .e5.is-auto.at-look').waitFor({ timeout: 10000 });
+    const there = Date.now();
+    await page.locator('#root .e5.is-auto.at-follow').waitFor({ timeout: 10000 });
+    assert.ok(Date.now() - there < 2300, `it set off after ${Date.now() - there} ms`);
     await says('Stop 1 of 4');
     await says('Stop 2 of 4');
+    // (the others can still be picked while it plays)
+    assert.ok(await page.locator('.fp-tabs').isVisible());
+    await fits('while it plays by itself');
+    const free = await page.locator('.e5-pause').evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      return [r.top + 2, r.bottom - 2].every((y) =>
+        el.contains(document.elementFromPoint(r.left + r.width / 2, y)),
+      );
+    });
+    assert.ok(free, 'the pause button is covered');
+    await snap('0-plays');
     assert.equal(sent('eli5-first-take'), 0);
     await tap(page.getByRole('button', { name: 'Pause' }));
     await page.waitForTimeout(6500);

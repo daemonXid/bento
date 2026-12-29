@@ -6,7 +6,7 @@ import { missing } from '../../../atlas/eli5.js';
 import { STEP_ICONS } from '../../../atlas/stepIcons.js';
 import { after } from '../../../atlas/toys.js';
 import { used, usedOnce, WEB } from '../../../web.js';
-import Block, { TONE } from './Block.jsx';
+import Block, { shown, TONE } from './Block.jsx';
 import Lines, { LinesLink } from './Lines.jsx';
 import Sense from './Sense.jsx';
 import '../../../styles/app/eli5.css';
@@ -114,7 +114,9 @@ export default function Eli5({
     if (begin) press();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, as it opens
   }, []);
-  // by itself: a moment to read each stop, and it waits at the end for you
+  // by itself: it sets off as soon as the block is open (on a phone it already is), gives a moment to read each
+  // stop, and waits at the end for you
+  const [soon] = useState(() => (shown() ? 1000 : 1500));
   const stopping = useRef(false);
   const pause = (i) => 1700 + parts[i].say.length * 46;
   useEffect(() => {
@@ -128,7 +130,7 @@ export default function Eli5({
     const on = () => {
       clearTimeout(timer);
       if (document.hidden) return;
-      const wait = phase === 'look' ? 2600 : pause(at);
+      const wait = phase === 'look' ? soon : pause(at);
       timer = window.setTimeout(() => {
         if (stopping.current) return;
         setPhase('follow');
