@@ -26,19 +26,26 @@ const vids = new IntersectionObserver(
 );
 $$('video').forEach((v) => vids.observe(v));
 
-// the film starts again from the top when someone wants to hear it
+// the film: what plays by itself has no sound in it at all (Safari can refuse to start one that does, even muted). The
+// one with music comes, from the top, when someone asks for it: the button, or the picture itself
 $$('[data-sound]').forEach((b) => {
   const v = $('video', b.parentElement);
+  const quiet = v.getAttribute('src');
+  const say = () => {
+    b.setAttribute('aria-pressed', String(!v.muted));
+    b.textContent = v.muted ? 'Play with sound' : 'Sound off';
+  };
   b.addEventListener('click', () => {
     const on = v.muted;
     v.muted = !on;
+    if (on && v.getAttribute('src') === quiet) v.src = b.dataset.sound;
     if (on) {
       v.currentTime = 0;
       v.play().catch(() => {});
     }
-    b.setAttribute('aria-pressed', String(on));
-    b.textContent = on ? 'Sound off' : 'Play with sound';
+    say();
   });
+  v.addEventListener('click', () => (v.paused || v.muted ? b.click() : v.pause()));
 });
 
 // arrivals

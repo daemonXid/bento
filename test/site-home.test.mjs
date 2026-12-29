@@ -91,6 +91,17 @@ check(
     fs.existsSync(path.join(root, 'site/media/film.jpg')),
   'the film is there for a laptop',
 );
+check(
+  !fs.readFileSync(path.join(root, 'site/media/film.mp4')).includes('mp4a') &&
+    fs.readFileSync(path.join(root, 'site/media/film-sound.mp4')).includes('mp4a') &&
+    hero.includes('data-sound="media/film-sound.mp4"'),
+  'the film that starts by itself has no sound in it (Safari can refuse one that does); the one with music is asked for',
+);
+{
+  // Safari plays a long moving picture slower and slower: 357 frames were down to half speed after ten seconds
+  const frames = fs.readFileSync(path.join(root, 'docs/media/bento.webp'), 'latin1').split('ANMF');
+  check(frames.length - 1 <= 130, 'the GitHub page’s moving picture is short enough for Safari');
+}
 // the block: its files load after main.js (it counts through it), and without JavaScript nothing empty shows
 {
   const toy = read('site/toy.js');

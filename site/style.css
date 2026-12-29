@@ -261,6 +261,7 @@ h1 {
 }
 .film video {
   aspect-ratio: 16 / 9;
+  cursor: pointer;
 }
 .film button {
   position: absolute;
