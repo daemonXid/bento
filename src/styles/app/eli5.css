@@ -1228,8 +1228,8 @@ button.e5-name {
 .app.phone .fp:has(.e5:not(.at-look, .at-done, .is-auto)) .fp-tabs {
   display: none;
 }
-/* (they take the room of the real words, which come when it's yours) */
-.app.phone .fp .is-auto .e5-real {
+/* (they take the room of the knobs and the real words, which come when it's yours) */
+.app.phone .fp .is-auto :is(.e5-real, .e5-hear-row) {
   display: none;
 }
 .app.phone .fp .e5-head {
@@ -1259,7 +1259,11 @@ button.e5-name {
   flex-basis: 148px;
 }
 .app.phone .fp .e5.is-auto:has(.has-pic) .e5-room {
-  flex-basis: 130px;
+  flex-basis: 158px;
+  margin-top: 10px;
+}
+.app.phone .fp .is-auto .e5-hear {
+  padding-bottom: 8px;
 }
 .app.phone .fp .e5-card {
   padding-bottom: 14px;
@@ -1268,9 +1272,11 @@ button.e5-name {
   padding-top: 14px;
 }
 @media (max-height: 600px) {
-  /* (a short phone: its knobs come when it's yours, so pausing is in reach) */
-  .app.phone .fp .is-auto .e5-hear-row {
-    display: none;
+  .app.phone .fp .e5.is-auto:has(.has-pic) .e5-room {
+    flex-basis: 130px;
+  }
+  .app.phone .fp .is-auto .e5-hear {
+    padding-bottom: 0;
   }
   .app.phone .fp .e5:not(:has(.is-real, .has-pic)) .e5-room {
     flex-basis: 184px;
