@@ -147,6 +147,7 @@ export default function Atlas({
   onFork,
   onOpenUrl,
   onRetry,
+  onConnect = null,
   onOpenRepo,
   modelLabel,
   news,
@@ -784,6 +785,16 @@ export default function Atlas({
                       <i />
                     </span>
                     reading
+                  </button>
+                )}
+                {/* (no AI yet: nothing failed, so nothing is red. The map and the story work without one) */}
+                {!WEB && atlas.status === 'plain' && (
+                  <button
+                    className="chip"
+                    onClick={() => (onConnect ? onConnect() : onRetry())}
+                    title="An AI can explain this project in more depth. The map works without one."
+                  >
+                    {onConnect ? 'Connect an AI to explain it' : 'Explain it with AI'}
                   </button>
                 )}
                 {atlas.status === 'narr-error' &&

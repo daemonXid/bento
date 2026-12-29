@@ -171,8 +171,8 @@ function connect(files, paths, relativeFile, query) {
         ? { stop: { why: 'unsure', name, places: elsewhere.slice(0, 3) } }
         : {};
     }
-    if (!local(imp.spec)) return { stop: { why: 'outside', name, spec: imp.spec } };
     const path = relativeFile(file.p, imp.spec, paths);
+    if (!path && !local(imp.spec)) return { stop: { why: 'outside', name, spec: imp.spec } };
     if (!path) return { stop: { why: 'missing', name, spec: imp.spec } };
     const defs = (functions.get(imp.name || name) || []).filter((d) => d.p === path);
     if (imp.main && main.has(path)) return { target: main.get(path) };

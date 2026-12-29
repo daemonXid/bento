@@ -454,7 +454,16 @@ export async function whereToChange({ facts, question, search, readFile, signal 
 
 // A few real controls in this project, as first things to try. Read from a handful of
 // files that look like screens; captions only, never values that look like secrets.
-export async function changeSuggestions({ facts, readFile, signal }) {
+// (press: only what someone can press, for a story that starts there. A text field's label isn't a button, and nobody's
+// first press should delete something.)
+const FIELD = /input|textarea|select|field|picker|slider|checkbox|switch|radio/i;
+const pressable = (n) =>
+  n.kind === 'control'
+    ? n.tag !== 'form'
+    : /^on(?:Click|Press|PointerDown|MouseDown)$/.test(n.name) &&
+      !(FIELD.test(n.element || '') && !/button/i.test(n.element || ''));
+const RISKY = /delete|remove|destroy|deactivate|unsubscribe|revoke|sign-?out|log-?out/i;
+export async function changeSuggestions({ facts, readFile, signal, press = false }) {
   const { indexFeatureFile } = await import('./featureIndex.js');
   const { isCode } = await import('./featureTrace.js');
   const screen = (p) =>
@@ -469,6 +478,7 @@ export async function changeSuggestions({ facts, readFile, signal }) {
         isCode(f.p) &&
         (f.lang || /\.html?$/i.test(f.p)) &&
         screen(f.p) &&
+        !(press && RISKY.test(base(f.p))) &&
         (f.lines || 0) < 1500,
     )
     .map((f) => ({
@@ -496,6 +506,7 @@ export async function changeSuggestions({ facts, readFile, signal }) {
     const { points } = indexFeatureFile(p, text.slice(0, 60000));
     for (const n of points) {
       if (n.kind !== 'control' && n.kind !== 'event') continue;
+      if (press && (!pressable(n) || RISKY.test(n.words))) continue;
       const label = cleanLabel(n.words);
       // a short visible caption that leads somewhere: a handler, a form or a script by id
       const leads = n.kind === 'event' ? n.refs.length > 0 || !!n.owner : !!n.form || !!n.id;

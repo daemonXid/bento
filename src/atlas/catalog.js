@@ -1,7 +1,7 @@
 // What Bento knows about the tools apps are built with. Each entry is matched against a repo's
 // manifests, imports, env keys and files. `what` explains it to a non-programmer, `when` says when
 // you'd pick it, so every alternative can explain itself instantly (no model call needed).
-// m: space-separated matchers — npm:<pkg> pip:<pkg> go:<mod> gem:<gem> cargo:<crate> env:<PREFIX> file:<path-regex> dock:<image>
+// m: space-separated matchers — npm:<pkg> pip:<pkg> go:<mod> gem:<gem> cargo:<crate> hex:<package> env:<PREFIX> file:<path-regex> dock:<image>
 
 export const CATS = {
   frame: ['The frame', 'The skeleton the whole app hangs on'],
@@ -385,6 +385,39 @@ export const CATALOG = [
     ['express', 'fastapi'],
   ),
   E(
+    'cobra',
+    'Cobra',
+    '',
+    'frame',
+    'go:github.com/spf13/cobra',
+    'Builds command-line tools in Go, with commands, options and help text.',
+    'you make a Go command-line tool.',
+    ['click'],
+    '#00add8',
+  ),
+  E(
+    'bubbletea',
+    'Bubble Tea',
+    '',
+    'ui',
+    'go:github.com/charmbracelet/bubbletea go:charm.land/bubbletea',
+    'Draws interactive screens inside a terminal window.',
+    'your terminal tool needs lists, keys and live updates.',
+    ['cobra'],
+    '#d75f87',
+  ),
+  E(
+    'phoenix',
+    'Phoenix',
+    '',
+    'frame',
+    'hex:phoenix',
+    'A full web framework for Elixir, known for pages that update live.',
+    'you want many people connected at once, in Elixir.',
+    ['rails', 'django'],
+    '#fd4f00',
+  ),
+  E(
     'spring',
     'Spring',
     'spring',
@@ -690,7 +723,7 @@ export const CATALOG = [
     'Tailwind CSS',
     'tailwindcss',
     'style',
-    'npm:tailwindcss file:^tailwind\\.config',
+    'npm:tailwindcss npm:@tailwindcss/vite npm:@tailwindcss/postcss hex:tailwind file:^tailwind\\.config',
     'Styles things with short class names right in the markup.',
     'you want to style fast without writing separate CSS files.',
     ['sass', 'styled', 'cssmod'],

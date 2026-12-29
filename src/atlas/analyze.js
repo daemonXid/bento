@@ -16,16 +16,22 @@ const CAT_ORDER = Object.keys(CATS);
 
 // the version of what electron/atlas.cjs finds in a project (its facts.v); a saved project from an older version is
 // read again when it's opened. Keep the two equal.
-export const ANALYSIS_VERSION = 12;
+export const ANALYSIS_VERSION = 13;
 
 const norm = (s) => String(s).toLowerCase().replace(/_/g, '-');
 
+// frames a project only ever runs as a tool, so they may sit among its dev tools and still be what it's built on. Any
+// other frame (Express, Flask) is imported by the code it holds up: one that only tests ask for isn't the frame.
+const RUN_AS_TOOL = new Set(
+  'next angular nuxt sveltekit remix astro gatsby electron tauri expo rn ionic'.split(' '),
+);
 const SIDE_PATH = /^(website|docs?|site|examples?|demos?|playground|benchmarks?)\//i;
 
 export function detectStack(facts) {
   const sig = facts.sig || {};
   const npm = sig.npm || {};
   const pip = new Set((sig.pip || []).map(norm));
+  const pipDev = new Set((sig.pipDev || []).map(norm));
   const env = sig.env || [];
   // package → the files that import it; docs and tests don't count, since a test's sample code isn't the project's
   // (nor does code copied in from another project: electron/atlas-core.cjs marks it vendored)
@@ -60,13 +66,16 @@ export function detectStack(facts) {
         if (npm[value]) ev.push(npm[value].dev ? `${npm[value].where} (dev)` : npm[value].where);
         (extUse.get(norm(value)) || []).forEach((i) => used.add(i));
       } else if (kind === 'pip') {
-        if (pip.has(norm(value))) ev.push('Python requirements');
+        if (pip.has(norm(value)))
+          ev.push(`Python requirements${pipDev.has(norm(value)) ? ' (dev)' : ''}`);
         (extUse.get(norm(value)) || []).forEach((i) => used.add(i));
         (extUse.get(norm(value).replace(/-python$|^python-|-py$|\.py$/g, '')) || []).forEach((i) =>
           used.add(i),
         );
       } else if (kind === 'go') {
-        if ((sig.go || []).some((g) => g.startsWith(value))) ev.push('go.mod');
+        if ((sig.go || []).some((g) => g === value || g.startsWith(`${value}/`))) ev.push('go.mod');
+      } else if (kind === 'hex') {
+        if ((sig.hex || []).includes(value)) ev.push('mix.exs');
       } else if (kind === 'gem') {
         if ((sig.gem || []).includes(value)) ev.push('Gemfile');
       } else if (kind === 'cargo') {
@@ -128,14 +137,16 @@ export function detectStack(facts) {
         x.evidence.every((e) => SIDE_PATH.test(e)) &&
         x.used.every((i) => SIDE_PATH.test(facts.files[i]?.p || ''))) ||
       (pyAside &&
-        x.evidence.every((e) => e === 'Python requirements') &&
+        x.evidence.every((e) => e.startsWith('Python requirements')) &&
         (x.evidence.length > 0 || x.used.length > 0) &&
         x.used.every((i) => facts.files[i]?.lang === 'Python'));
   for (const x of out)
     x.workshop =
       x.side ||
       WORKSHOP.has(x.cat) ||
-      (x.dev && !['test', 'build'].includes(x.cat) && x.cat !== 'frame' && !x.used.length);
+      (x.dev && !RUN_AS_TOOL.has(x.id) && !x.used.length) ||
+      // a command-line tool or a library runs on your computer: Docker and Kubernetes only pack it or run a side of it
+      (['docker', 'k8s'].includes(x.id) && ['cli', 'lib'].includes(facts.kind));
   out.sort(
     (a, b) => CAT_ORDER.indexOf(a.cat) - CAT_ORDER.indexOf(b.cat) || b.used.length - a.used.length,
   );
@@ -230,7 +241,11 @@ export function guessRole(filePath) {
     return `A reusable ${displayName(filePath.p).replace(/-/g, ' ')} building block`;
   if (/components?\//.test(lowerPath))
     return `A piece of the screen: ${displayName(filePath.p).replace(/[-_]/g, ' ')}`;
-  if (/^use[a-z]/i.test(name) || /hooks?\//.test(lowerPath))
+  // (useCart.ts, and a hooks/ folder of screen code; never user.go or a git hook)
+  if (
+    /\.(?:[cm]?[jt]sx?|vue|svelte)$/.test(lowerPath) &&
+    (/^use[A-Z-]/.test(filePath.p.split('/').pop()) || /(^|\/)hooks?\//.test(lowerPath))
+  )
     return 'A reusable bit of screen behaviour';
   if (/(^|[/_.-])(utils?|utilities|helpers?)([/_.-]|$)/.test(lowerPath) && filePath.used > 3)
     return 'Small helpers used all over the app';
@@ -265,8 +280,9 @@ export function measuredHotspots(facts) {
     out.push({
       p: hub.p,
       kind: 'hub',
-      title: `Imported by ${hub.used} files`,
-      md: `${hub.used} other files import ${displayName(hub.p)}, so a change to it reaches all of them.`,
+      // (Go and Rust files use each other's names without importing the file)
+      title: `${/^(Go|Rust)$/.test(hub.lang) ? 'Used' : 'Imported'} by ${hub.used} files`,
+      md: `${hub.used} other files ${/^(Go|Rust)$/.test(hub.lang) ? 'use code from' : 'import'} ${displayName(hub.p)}, so a change to it reaches all of them.`,
       measured: true,
     });
   const big = [...code]
@@ -278,7 +294,7 @@ export function measuredHotspots(facts) {
       p: file.p,
       kind: 'size',
       title: `${file.lines.toLocaleString()} lines in one file`,
-      md: `The ${i ? 'second ' : ''}longest code file Bento read here.`,
+      md: `The ${i ? 'second ' : ''}longest code file Bento read here, leaving out tests and styles.`,
       measured: true,
     }),
   );

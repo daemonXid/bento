@@ -109,6 +109,19 @@ function parserFor(p) {
 // The search service also finds files beyond the sample in the map. Keep relative imports so
 // a handler can still be followed there. Don't guess which package owns a bare name. A
 // project alias (@/ or ~/) counts only when it names exactly one file in the project.
+/** A repo of several packages imports its own by name: @acme/lib/money is packages/lib/money.ts. Only when exactly one
+ *  file here fits that name, so an outside library is never taken for this project's code. */
+export function ownPackageFile(spec, paths) {
+  const inside = /^@[\w.-]+\/([\w.-]+\/.+)$/.exec(spec)?.[1];
+  if (!inside) return '';
+  const stem = inside.replace(/\.[cm]?js$/, '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const fits = new RegExp(
+    `(?:^|/)(?:packages|libs|apps|modules)/${stem}(?:/index)?\\.[cm]?[jt]sx?$`,
+  );
+  const found = [...(paths.keys?.() || paths)].filter((p) => fits.test(p));
+  return found.length === 1 ? found[0] : '';
+}
+
 export function relativeFile(from, spec, paths) {
   let dir;
   if (spec.startsWith('.')) dir = from.split('/').slice(0, -1);
@@ -117,7 +130,7 @@ export function relativeFile(from, spec, paths) {
       .map((top) => relativeFile(top + 'x', './' + spec.slice(2), paths))
       .filter(Boolean);
     return found.length === 1 ? found[0] : '';
-  } else return '';
+  } else return ownPackageFile(spec, paths);
   for (const segment of spec.split('/')) {
     if (segment === '..') {
       if (!dir.length) return '';

@@ -250,6 +250,7 @@ export default function AtlasScreen({
       onOpenUrl={(u) => api.openExternal(u)}
       onRetry={() => (atlas.facts ? narrate(atlas.key) : reopenAtlas(atlas.key, atlas.src))}
       onOpenRepo={(full) => openRepo(full)}
+      onConnect={!WEB && !settings.noAI && noAI(providers) ? onSetup : null}
     />
   );
 }

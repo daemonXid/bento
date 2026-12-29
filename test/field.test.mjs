@@ -1,0 +1,173 @@
+// Mistakes Bento made on real projects it hadn't seen (field tests, December 2026), each as a small copy of the code
+// that caused it. The names in brackets are the projects they were found on.
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import test from 'node:test';
+import { detectStack, guessRole, measuredHotspots } from '../src/atlas/analyze.js';
+import { describe } from '../src/atlas/describe.js';
+import { ownPackageFile } from '../src/atlas/featureIndex.js';
+import { changeSuggestions } from '../src/atlas/whereToChange.js';
+
+const { analyzeFiles } = createRequire(import.meta.url)('../electron/atlas-core.cjs');
+/** @param {Record<string, string>} files */
+const read = (files, name = 'me/thing') =>
+  analyzeFiles({ all: Object.keys(files), read: (p) => files[p] ?? null, root: '/x', name });
+const builtWith = (files) =>
+  detectStack(read(files))
+    .filter((t) => !t.workshop)
+    .map((t) => t.id);
+const loops = (files) => {
+  const facts = read(files);
+  return facts.cycles.map((pair) => pair.map((i) => facts.files[i].p));
+};
+
+test('a Go project’s tools come from go.mod, without its tools’ own tools (glow)', () => {
+  const files = {
+    'go.mod':
+      'module example.com/glow\n\nrequire (\n\tcharm.land/bubbletea/v2 v2.0.1\n\tgithub.com/spf13/cobra v1.8.0\n\tgithub.com/gin-gonic/gin v1.9.0 // indirect\n)\n',
+    'main.go': 'package main\n\nfunc main() {}\n',
+    Dockerfile: 'FROM scratch\nCOPY glow /glow\n',
+  };
+  assert.deepEqual(builtWith(files).sort(), ['bubbletea', 'cobra']);
+});
+
+test('a server only the tests use isn’t the frame; one the code uses is (ky, plausible)', () => {
+  const pkg = JSON.stringify({ name: 'ky', devDependencies: { express: '^5' } });
+  const lib = { 'package.json': pkg, 'source/index.js': 'export const ky = 1;\n' };
+  assert.ok(
+    !builtWith({ ...lib, 'test/a.js': "import express from 'express';\n" }).includes('express'),
+  );
+  assert.ok(
+    builtWith({ ...lib, 'source/s.js': "import express from 'express';\n" }).includes('express'),
+  );
+  // Next.js is run, not imported, and is often listed with the dev tools
+  const next = JSON.stringify({ devDependencies: { next: '15' } });
+  assert.ok(
+    builtWith({ 'package.json': next, 'app/page.jsx': 'export default () => null;\n' }).includes(
+      'next',
+    ),
+  );
+});
+
+test('Phoenix is an Elixir app’s frame, and Tailwind its look (plausible)', () => {
+  const got = builtWith({
+    'mix.exs':
+      'defmodule A.MixProject do\n  defp deps do\n    [\n      {:phoenix, "~> 1.8.2"},\n      {:tailwind, "~> 0.5.0"}\n    ]\n  end\nend\n',
+    'lib/a.ex': 'defmodule A do\nend\n',
+    'assets/css/app.css': "@import 'tailwindcss';\n",
+  });
+  assert.ok(
+    got.includes('phoenix') && got.includes('tailwind') && !got.includes('cssmod'),
+    got.join(),
+  );
+});
+
+test('a Python tool only the dev group asks for isn’t what it’s built with (datasette)', () => {
+  const files = {
+    'pyproject.toml':
+      '[project]\nname = "d"\ndependencies = [\n  "click>=7",\n]\n\n[dependency-groups]\ndev = [\n  "beautifulsoup4>=4",\n]\n',
+    'd/cli.py': 'import click\n',
+    'tests/test_html.py': 'from bs4 import BeautifulSoup\n',
+  };
+  const got = builtWith(files);
+  assert.ok(got.includes('click') && !got.includes('bs4'), got.join());
+});
+
+test('files of one Go package, and a Rust module and its child, are no import loop (memos, atuin)', () => {
+  assert.deepEqual(
+    loops({
+      'go.mod': 'module example.com/m\n',
+      'main.go': 'package main\n\nfunc main() { load() }\nfunc Name() string { return "" }\n',
+      'config.go': 'package main\n\nfunc load() { Name() }\n',
+    }),
+    [],
+  );
+  assert.deepEqual(
+    loops({
+      'Cargo.toml': '[package]\nname = "a"\n',
+      'src/main.rs': 'mod tui;\nfn main() {}\n',
+      'src/tui/mod.rs': 'pub mod state;\nuse self::state::S;\npub struct P;\n',
+      'src/tui/state.rs': 'use super::P;\npub struct S;\n',
+    }),
+    [],
+  );
+});
+
+test('an import only a type checker reads is no loop; a real one still is (datasette, plausible)', () => {
+  assert.deepEqual(
+    loops({
+      'd/app.py': 'from .tokens import T\nclass App: pass\n',
+      'd/tokens.py':
+        'from typing import TYPE_CHECKING\n\nif TYPE_CHECKING:\n    from .app import App\n\nclass T: pass\n',
+      'd/__init__.py': '',
+    }),
+    [],
+  );
+  const modal =
+    "import { useCtx } from './ctx';\nexport type Modal = 'a' | 'b';\nexport const m = useCtx;\n";
+  for (const line of [
+    "import { Modal } from './modal';",
+    "import type { Modal } from './modal';",
+    "import { type Modal } from './modal';",
+  ])
+    assert.deepEqual(
+      loops({ 'src/modal.ts': modal, 'src/ctx.ts': `${line}\nexport const useCtx = 1;\n` }),
+      [],
+      line,
+    );
+  assert.equal(
+    loops({
+      'src/modal.ts': modal,
+      'src/ctx.ts': "import { m } from './modal';\nexport const useCtx = () => m;\n",
+    }).length,
+    1,
+  );
+  assert.equal(
+    loops({ 'd/__init__.py': '', 'd/a.py': 'from . import b\n', 'd/b.py': 'from . import a\n' })
+      .length,
+    1,
+  );
+});
+
+test('user.go is not screen behaviour; useCart.ts is (memos)', () => {
+  const role = (p, lang) => guessRole({ p, lang, layer: 'logic', lines: 50, used: 1 });
+  assert.doesNotMatch(role('store/user.go', 'Go'), /screen/);
+  assert.doesNotMatch(role('src/users.ts', 'TypeScript'), /screen/);
+  assert.match(role('src/useCart.ts', 'TypeScript'), /screen/);
+  assert.match(role('src/hooks/use-cart.ts', 'TypeScript'), /screen/);
+});
+
+test('the longest file says what it leaves out', () => {
+  const files = { 'src/a.js': 'x;\n'.repeat(900), 'test/a.test.js': 'x;\n'.repeat(2000) };
+  const big = measuredHotspots(read(files)).find((h) => h.kind === 'size');
+  assert.equal(big?.p, 'src/a.js');
+  assert.match(big.md, /leaving out tests/);
+});
+
+test('an emoji with a skin tone goes whole (glow)', () => {
+  assert.equal(describe('Render markdown, with pizzazz! 💅🏻'), 'Render markdown, with pizzazz!');
+  assert.equal(describe('Version 2 #1'), 'Version 2 #1');
+});
+
+test('the story’s first press is a real button, never a text field or a delete (documenso)', async () => {
+  const files = {
+    'app/components/account-delete-dialog.tsx':
+      'export const D = () => <div><Input aria-label="Confirm Email" onChange={setEmail} /><Button onClick={go}>Confirm Deletion</Button></div>;\n',
+    'app/components/email-form.tsx':
+      'export const E = () => <div><Input aria-label="Your Email" onChange={setEmail} /><Button onClick={send}>Send document</Button></div>;\n',
+  };
+  const facts = read(files);
+  const found = await changeSuggestions({ facts, readFile: async (p) => files[p], press: true });
+  assert.deepEqual(found, ['Send document']);
+});
+
+test('a repo’s own package is its own code; an outside one, or two that fit, isn’t guessed (documenso)', () => {
+  const paths = new Set(['packages/lib/universal/id.ts', 'packages/a/x/y.ts', 'libs/a/x/y.ts']);
+  assert.equal(
+    ownPackageFile('@documenso/lib/universal/id', paths),
+    'packages/lib/universal/id.ts',
+  );
+  assert.equal(ownPackageFile('@radix/slot/thing', paths), '');
+  assert.equal(ownPackageFile('@me/a/x/y', paths), '');
+  assert.equal(ownPackageFile('lodash/get', paths), '');
+});

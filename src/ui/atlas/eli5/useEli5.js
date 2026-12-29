@@ -38,7 +38,7 @@ export function useEli5({ atlas, facts, guide, five, readFile, direct }) {
     let live = true;
     const look = async () => {
       const part = await optionalPart(() => import('../../../atlas/whereToChange.js'));
-      const found = (await part?.changeSuggestions({ facts, readFile })) || [];
+      const found = (await part?.changeSuggestions({ facts, readFile, press: true })) || [];
       if (live) setButton(found.find(worth) || null);
     };
     look().catch(() => {});

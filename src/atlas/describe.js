@@ -3,7 +3,10 @@
 export const describe = (text) => {
   const s = String(text || '')
     .replace(/:[a-z0-9_+-]+:/g, '')
-    .replace(/[\p{Extended_Pictographic}\u{FE0F}\u{200D}]/gu, '')
+    .replace(
+      /\p{Extended_Pictographic}|\p{Emoji_Modifier}|\p{Regional_Indicator}|\u{FE0F}|\u{200D}|\u{20E3}/gu,
+      '',
+    )
     .replace(/\s+/g, ' ')
     .trim();
   if (s.length <= 180) return s;

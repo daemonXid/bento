@@ -5,7 +5,7 @@
 
 // the version of what analyze() finds; saved projects from an older one are read again (keep it equal to
 // ANALYSIS_VERSION in src/atlas/analyze.js)
-const ANALYSIS_VERSION = 12;
+const ANALYSIS_VERSION = 13;
 
 const SKIP = new Set([
   'node_modules',
@@ -2191,7 +2191,9 @@ function analyzeFiles({ all, read, size = () => 0, root, name, max }) {
   const sig = {
     npm: {},
     pip: [],
+    pipDev: [],
     go: [],
+    hex: [],
     gem: [],
     cargo: [],
     composer: [],
@@ -2203,6 +2205,7 @@ function analyzeFiles({ all, read, size = () => 0, root, name, max }) {
     bins: [],
     mains: [],
   };
+  const pipSeen = { run: new Set(), dev: new Set() };
   for (const file of files) {
     const name = file.p.split('/').pop();
     const depth = file.p.split('/').length;
@@ -2234,16 +2237,21 @@ function analyzeFiles({ all, read, size = () => 0, root, name, max }) {
     if (/^requirements.*\.txt$/.test(name))
       for (const l of (read(file.p) || '').split('\n')) {
         const m = /^\s*([A-Za-z0-9][\w.-]*)/.exec(l);
-        if (m && !l.trim().startsWith('#') && !l.trim().startsWith('-'))
+        if (m && !l.trim().startsWith('#') && !l.trim().startsWith('-')) {
           sig.pip.push(m[1].toLowerCase());
+          pipSeen[/dev|test|lint|docs?\b/i.test(name) ? 'dev' : 'run'].add(m[1].toLowerCase());
+        }
       }
     if (name === 'pyproject.toml' || name === 'Pipfile' || name === 'setup.py') {
       const text = read(file.p) || '';
       for (const arr of text.matchAll(
-        /(?:dependencies|requires|install_requires|dev)\s*=\s*\[([\s\S]*?)\]/g,
+        /(dependencies|requires|install_requires|dev)\s*=\s*\[([\s\S]*?)\]/g,
       ))
-        for (const m of arr[1].matchAll(/["']([A-Za-z][\w.-]*)/g))
-          if (m[1].length > 1) sig.pip.push(m[1].toLowerCase());
+        for (const m of arr[2].matchAll(/["']([A-Za-z][\w.-]*)/g))
+          if (m[1].length > 1) {
+            sig.pip.push(m[1].toLowerCase());
+            pipSeen[arr[1] === 'dev' ? 'dev' : 'run'].add(m[1].toLowerCase());
+          }
       const poetry =
         /\[tool\.poetry\.(?:dev-)?dependencies\]([\s\S]*?)(\n\[|$)/.exec(text)?.[1] || '';
       for (const m of poetry.matchAll(/^([A-Za-z][\w.-]*)\s*=/gm)) sig.pip.push(m[1].toLowerCase());
@@ -2251,11 +2259,6 @@ function analyzeFiles({ all, read, size = () => 0, root, name, max }) {
       for (const m of pipfile.matchAll(/^([A-Za-z][\w.-]*)\s*=/gm))
         sig.pip.push(m[1].toLowerCase());
     }
-    if (name === 'go.mod')
-      for (const m of (read(file.p) || '').matchAll(
-        /^\s*(?:require\s+)?([\w.-]+\.[\w.-]+\/[\w.\-/]+)\s+v/gm,
-      ))
-        sig.go.push(m[1]);
     if (name === 'Gemfile')
       for (const m of (read(file.p) || '').matchAll(/^\s*gem\s+['"]([\w-]+)['"]/gm))
         sig.gem.push(m[1]);
@@ -2293,6 +2296,26 @@ function analyzeFiles({ all, read, size = () => 0, root, name, max }) {
         envSeen.add(m[1]);
   sig.env = [...envSeen].slice(0, 120);
   sig.pip = [...new Set(sig.pip)];
+  // (what only a pyproject.toml's test and dev groups ask for: `pip` keeps those too, as npm's devDependencies are)
+  sig.pipDev = sig.pip.filter((x) => pipSeen.dev.has(x) && !pipSeen.run.has(x));
+  // go.mod and mix.exs name a Go or Elixir project's tools. Neither is always among the files on the map (go.mod
+  // has no language, so it never is), so they're looked up in the whole list.
+  for (const p of all) {
+    const manifest = /(?:^|\/)(go\.mod|mix\.exs)$/.exec(p)?.[1];
+    if (!manifest || p.split('/').length > 4 || skipPath(p) || TESTY.test(p) || DOCSY.test(p))
+      continue;
+    if (ownCode.markVendored && isVendored(p, ownCode.main)) continue;
+    const text = read(p) || '';
+    if (manifest === 'go.mod') {
+      // (an "// indirect" line is a tool's own tool, not one this project picked)
+      for (const m of text.matchAll(
+        /^\s*(?:require\s+)?([\w.-]+\.[\w.-]+\/[\w.\-/]+)\s+v[^\n]*$/gm,
+      ))
+        if (!/\/\/\s*indirect/.test(m[0]) && !/=>/.test(m[0])) sig.go.push(m[1]);
+    } else for (const m of text.matchAll(/^[^#\n]*?\{:(\w+),\s*(?:"|\w+:)/gm)) sig.hex.push(m[1]);
+  }
+  sig.go = [...new Set(sig.go)];
+  sig.hex = [...new Set(sig.hex)];
 
   // A layer needs evidence: an .html file or a cmd/ folder alone doesn't make a command-line tool a website with a
   // server. Without a UI tool, UI-only file types or enough screen files, "what you see" goes; without a server or
@@ -2380,10 +2403,43 @@ function analyzeFiles({ all, read, size = () => 0, root, name, max }) {
     if (f.lang && f.sub !== 'docs' && !f.vendored) langs[f.lang] = (langs[f.lang] || 0) + f.lines;
 
   // cycles (a ↔ b)
+  // Only where a file really imports another file. Go files of one package, and a Rust module and its child, share
+  // names with no import, and Go won't even build a loop. An import only a type checker reads (`import type`,
+  // TYPE_CHECKING, or names the other file exports as types) is gone before the code runs, so it's no loop either.
+  const LOOPS = new Set(['TypeScript', 'JavaScript', 'Vue', 'Svelte', 'Astro', 'Python']);
+  const textAt = (i) => files[i]._t || '';
+  const onlyTypes = (i, names) =>
+    names.length > 0 &&
+    names.every((n) =>
+      new RegExp(`\\bexport\\s+(?:declare\\s+)?(?:type|interface)\\s+${n}\\b`).test(textAt(i)),
+    );
+  const runs = (i, j) => {
+    let text = textAt(i);
+    if (files[i].lang === 'Python')
+      text = text.replace(
+        /^([ \t]*)if[ \t]+(?:typing\.)?TYPE_CHECKING[ \t]*:[^\n]*\n(?:\1[ \t]+[^\n]*(?:\n|$)|[ \t]*\n)*/gm,
+        '\n',
+      );
+    else
+      text = text
+        .replace(/\b(?:import|export)\s+type\s+[^'"]*?from\s*['"][^'"\n]+['"]/g, '')
+        .replace(/\bimport\s*\{([^}]*)\}\s*from\s*['"]([^'"\n]+)['"]/g, (whole, list, spec) => {
+          const names = list
+            .replace(/\/\/[^\n]*/g, '')
+            .split(',')
+            .map((x) => x.trim())
+            .filter((x) => x && !/^type\s/.test(x))
+            .map((x) => x.split(/\s+as\s+/)[0]);
+          const at = idx.get(resolveJs(files[i].p, spec) || '');
+          return !names.length || (at === j && onlyTypes(j, names)) ? '' : whole;
+        });
+    return importsOf(files[i], text).imp.has(files[j].p);
+  };
   const cycles = [];
   files.forEach((f, i) =>
     f.imp.forEach((j) => {
-      if (j > i && files[j].imp.includes(i)) cycles.push([i, j]);
+      if (j <= i || !LOOPS.has(f.lang) || !LOOPS.has(files[j].lang)) return;
+      if (files[j].imp.includes(i) && runs(i, j) && runs(j, i)) cycles.push([i, j]);
     }),
   );
 

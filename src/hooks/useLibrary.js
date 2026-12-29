@@ -75,10 +75,7 @@ export default function useLibrary({
     if (!atlas?.facts) return;
     // A local question and map work without an AI. Skip the optional
     // narration when nobody is connected, instead of reporting a failure.
-    if (
-      (api.aiReady && !api.aiReady()) ||
-      (atlas.src.kind === 'local' && (settings.noAI || noAI(getProviders())))
-    ) {
+    if ((api.aiReady && !api.aiReady()) || settings.noAI || noAI(getProviders())) {
       patchAtlas(key, { status: 'plain', error: null });
       return;
     }
