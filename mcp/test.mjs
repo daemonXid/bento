@@ -117,17 +117,19 @@ ok(
   `where_to_change “how cookies are set” (a library): ${cookie.found.map((f) => `${f.p}:${f.line}`).join(', ')}`,
 );
 
+// (where it is today: Express moves its lines now and then)
+const at = cookie.found.find((f) => f.p === 'lib/response.js').line;
 const file = await call('explain_file', {
   repo: 'expressjs/express',
   path: 'lib/response.js',
-  line: 748,
+  line: at,
 });
-assert.equal(file.line, 748);
+assert.equal(file.line, at);
 assert.ok(
-  file.notes.some((n) => n.from === 748 && /^Makes cookie/.test(n.text)),
+  file.notes.some((n) => n.from === at && /^Makes cookie/.test(n.text)),
   'the line asked about has its own note',
 );
-ok(`explain_file lib/response.js:748 with ${file.notes.length} notes`);
+ok(`explain_file lib/response.js:${at} with ${file.notes.length} notes`);
 
 const pz = await call('daily_puzzle', {});
 assert.ok(pz.title && pz.start.length && pz.url.includes('daily'));
