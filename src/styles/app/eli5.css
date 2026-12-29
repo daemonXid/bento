@@ -1256,6 +1256,8 @@ button.e5-name {
 }
 /* (more to read under it: the block makes room, so the next button stays above the tabs) */
 .app.phone .fp .e5:has(.is-real, .has-pic) .e5-room {
+  /* (names on one line, even in a phone's wider letters: two lines each would touch in a block this small) */
+  --e5-names: min(160px, 42vw);
   flex-basis: 148px;
 }
 .app.phone .fp .e5.is-auto:has(.has-pic) .e5-room {
@@ -1271,13 +1273,15 @@ button.e5-name {
 .app.phone .wst.is-play .wst-in {
   padding-top: 14px;
 }
-@media (max-height: 600px) {
+@media (max-height: 650px) {
   .app.phone .fp .e5.is-auto:has(.has-pic) .e5-room {
     flex-basis: 130px;
   }
   .app.phone .fp .is-auto .e5-hear {
     padding-bottom: 0;
   }
+}
+@media (max-height: 600px) {
   .app.phone .fp .e5:not(:has(.is-real, .has-pic)) .e5-room {
     flex-basis: 184px;
   }
