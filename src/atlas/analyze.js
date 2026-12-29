@@ -16,7 +16,7 @@ const CAT_ORDER = Object.keys(CATS);
 
 // the version of what electron/atlas.cjs finds in a project (its facts.v); a saved project from an older version is
 // read again when it's opened. Keep the two equal.
-export const ANALYSIS_VERSION = 11;
+export const ANALYSIS_VERSION = 12;
 
 const norm = (s) => String(s).toLowerCase().replace(/_/g, '-');
 
@@ -42,6 +42,11 @@ export function detectStack(facts) {
       }),
   );
   const paths = facts.files.filter((f) => !f.vendored).map((f) => f.p);
+  // a helper script in Python says nothing about what an editor written in Rust is built with
+  const lines = (list) => list.reduce((n, f) => n + (f.lines || 0), 0);
+  const own = facts.files.filter((f) => f.lang && f.layer !== 'support' && !f.vendored);
+  const py = own.filter((f) => f.lang === 'Python');
+  const pyAside = own.length > 0 && lines(py) < lines(own) * 0.05;
   const out = [];
   for (const e of CATALOG) {
     const ev = [];
@@ -119,9 +124,13 @@ export function detectStack(facts) {
   // Tools that only live in the project's docs site or examples (h3's website/ is React, but h3 is a C library).
   for (const x of out)
     x.side =
-      x.evidence.length > 0 &&
-      x.evidence.every((e) => SIDE_PATH.test(e)) &&
-      x.used.every((i) => SIDE_PATH.test(facts.files[i]?.p || ''));
+      (x.evidence.length > 0 &&
+        x.evidence.every((e) => SIDE_PATH.test(e)) &&
+        x.used.every((i) => SIDE_PATH.test(facts.files[i]?.p || ''))) ||
+      (pyAside &&
+        x.evidence.every((e) => e === 'Python requirements') &&
+        (x.evidence.length > 0 || x.used.length > 0) &&
+        x.used.every((i) => facts.files[i]?.lang === 'Python'));
   for (const x of out)
     x.workshop =
       x.side ||

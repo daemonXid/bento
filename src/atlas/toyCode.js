@@ -56,7 +56,7 @@ export const TOY_CODE = {
     ],
   },
   'google/zopfli': {
-    sha: '9b5629e1d1e9890661902d5e0265de2e7359865b',
+    sha: '176f11828f20d4bcf3e002f0f893039b92e3aaaa',
     steps: [
       ['src/zopfli/hash.c', 107, 114],
       ['src/zopfli/lz77.c', 495, 505],
@@ -74,20 +74,20 @@ export const TOY_CODE = {
     ],
   },
   'official-stockfish/Stockfish': {
-    sha: '288d1d9fddece1bad83f05e7415bd9010a7ba8bb',
+    sha: '8af363cdd7d1376b8fb81211508ac7df50934bd3',
     steps: [
-      ['src/movegen.cpp', 292, 298],
-      ['src/search.cpp', 1552, 1552],
+      ['src/movegen.cpp', 294, 300],
+      ['src/search.cpp', 1550, 1550],
       ['src/evaluate.cpp', 55, 61],
-      ['src/search.cpp', 1610, 1624],
+      ['src/search.cpp', 1608, 1622],
     ],
   },
   'apache/spamassassin': {
-    sha: '49961d7e5acffbf514a71044e656cd78ffea3683',
+    sha: 'e89582284e770027dd819e784f87925100d67a4c',
     steps: [
-      ['lib/Mail/SpamAssassin/Plugin/Bayes.pm', 1160, 1160],
+      ['lib/Mail/SpamAssassin/Plugin/Bayes.pm', 1162, 1162],
       ['lib/Mail/SpamAssassin/Plugin/Bayes.pm', 597, 603],
-      ['lib/Mail/SpamAssassin/Plugin/Bayes.pm', 1660, 1660],
+      ['lib/Mail/SpamAssassin/Plugin/Bayes.pm', 1662, 1662],
       ['lib/Mail/SpamAssassin/Bayes/CombineChi.pm', 77, 79],
     ],
   },

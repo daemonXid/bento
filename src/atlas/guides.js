@@ -830,7 +830,7 @@ export const GUIDES = {
       [
         'Makes your app',
         'lib/express.js',
-        'function createApplication()',
+        'function createApplication',
         'When you write express(), this is what runs. What it hands back is just a function waiting for requests.',
         'createApplication() is what express() calls: it returns a function (req, res, next) with the app’s methods mixed in.',
       ],

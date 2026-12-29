@@ -521,6 +521,45 @@ fs.rmSync(root, { recursive: true, force: true });
     });
   const lines = (n, line = 'x = 1') => Array.from({ length: n }, () => line).join('\n');
 
+  // Go's own list of packages is read, whatever else is left out
+  const goList = ['go.mod', 'main.go', 'web.go'];
+  check(
+    'go.mod is one of the files Bento reads',
+    pickFiles(goList).picked.includes('go.mod'),
+    pickFiles(goList),
+  );
+  // a text editor in Rust with a handlers/ folder, and a C library with a lambda/ folder, aren't servers
+  for (const [who, files] of [
+    [
+      'an editor in Rust',
+      {
+        'src/main.rs': lines(300),
+        'src/handlers/save.rs': lines(90),
+        'src/handlers/lsp.rs': lines(90),
+      },
+    ],
+    [
+      'a C library',
+      { 'libc/str.c': lines(300), 'tool/lambda/lam.c': lines(90), 'tool/lambda/bru.c': lines(90) },
+    ],
+  ]) {
+    for (let i = 0; i < 9; i++)
+      files[`src/part${i}.${who.includes('Rust') ? 'rs' : 'c'}`] = lines(50);
+    const f = read('x', files);
+    check(`${who} isn't drawn as a server`, !f.files.some((x) => x.layer === 'server'), f.files);
+  }
+  // and a Python helper script doesn't put a Python tool in the picture of a Rust project
+  const zed = read('zed', {
+    'src/main.rs': lines(900),
+    'script/requirements.txt': 'requests==2\n',
+    'script/bump.py': 'import requests\n',
+  });
+  check(
+    'a helper script’s tools stay aside',
+    detectStack(zed).find((x) => x.id === 'requests')?.workshop === true,
+    detectStack(zed).map((x) => [x.id, x.workshop]),
+  );
+
   // a compiler written in Nim, with a C library copied in and its docs' generated pages
   const nimFiles = {
     'readme.md': '# Nim',

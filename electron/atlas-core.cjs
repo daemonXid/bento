@@ -5,7 +5,7 @@
 
 // the version of what analyze() finds; saved projects from an older one are read again (keep it equal to
 // ANALYSIS_VERSION in src/atlas/analyze.js)
-const ANALYSIS_VERSION = 11;
+const ANALYSIS_VERSION = 12;
 
 const SKIP = new Set([
   'node_modules',
@@ -690,7 +690,9 @@ const isTextPath = (p) =>
     LANG[extOf(p)] ||
     DOC.test(p) ||
     DATA.test(p) ||
-    /(^|\/)(Dockerfile|Makefile|Procfile|Gemfile|CNAME|LICENSE|artisan)$/i.test(p)
+    /(^|\/)(Dockerfile|Makefile|Procfile|Gemfile|Pipfile|go\.mod|go\.work|CNAME|LICENSE|artisan)$/i.test(
+      p,
+    )
   );
 const skipPath = (p) =>
   LOCK.test(p) ||
@@ -2325,7 +2327,9 @@ function analyzeFiles({ all, read, size = () => 0, root, name, max }) {
       else f.layer = 'logic';
     }
   const serverFiles = own.filter((f) => f.layer === 'server');
+  // (in C, C++, Rust or Zig a handlers/, api/ or lambda/ folder is as likely an editor's or a library's as a server's)
   const doors = serverFiles.filter((f) => {
+    if (/^(C|C\+\+|Rust|Zig)$/.test(f.lang)) return false;
     const parts = segs(f.p);
     return parts.slice(0, -1).some((d) => DOOR_D.has(d)) || DOOR_NAME.test(parts[parts.length - 1]);
   });

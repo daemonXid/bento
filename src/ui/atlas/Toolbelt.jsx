@@ -50,7 +50,9 @@ export function Toolbelt({ tools, stack, narration, narrating, onShowFiles }) {
         </div>
       </div>
       {tools.length === 0 && (
-        <p className="muted">No outside tools found in the files Bento read.</p>
+        <p className="muted">
+          None of the tools Bento has a card for turned up in the files it read.
+        </p>
       )}
       {tools.length > 0 && (
         <div className="belt2">

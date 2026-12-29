@@ -11,6 +11,8 @@ Write for learners, not for developers.
 - **A new walkthrough each day until December 30**: how an app knows what you’ll like, how big files get small, how your phone knows where you are, how a chess computer picks its move, and how your inbox spots spam. The newest comes first on Learn.
 - **On a phone, the first screen in your browser is there almost at once**, even on a slow connection, and a press made before Bento has finished loading still counts.
 - **The first walkthrough sets off sooner** (in your browser), as soon as its block has opened.
+- **Your own project’s first picture is more honest**: an editor or a C library with a handlers or lambda folder isn’t drawn as a server, a helper script’s tools stay out of it, and it never says a project uses no outside tools when Bento just doesn’t know them.
+- **Go projects’ package lists are read**, so Bento sees what they’re built with.
 - **Ask how something works and its walkthrough opens** (in your browser): QR codes, autocorrect, maps, naming a song, recognising a face and more, with no AI and nothing to sign up for.
 - **Your own projects open on Full details**: ELI5 opens by itself only for projects with a story written for them, and is one press away for the rest. Pick one and Bento remembers.
 - **The walkthroughs show their real code**: “What programmers call it” now has the actual lines from the project under it, with a link to them on GitHub.

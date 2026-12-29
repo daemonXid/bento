@@ -1028,17 +1028,22 @@ export default function Atlas({
                       >
                         {facts.readOf > facts.totals.files
                           ? `files read of ${fmtN(facts.readOf)}${facts.readOfMore ? '+' : ''}`
-                          : 'code files'}
+                          : facts.totals.code === 1
+                            ? 'code file'
+                            : 'code files'}
                       </span>
                     </div>
                     <div>
                       <b>{fmtN(facts.totals.lines)}</b>
                       <span>lines</span>
                     </div>
-                    <div>
-                      <b>{tools.length}</b>
-                      <span>outside tools</span>
-                    </div>
+                    {/* (only the ones Bento has a card for: none of those isn't none at all) */}
+                    {tools.length > 0 && (
+                      <div>
+                        <b>{tools.length}</b>
+                        <span>{tools.length === 1 ? 'outside tool' : 'outside tools'}</span>
+                      </div>
+                    )}
                     {meta.stars > 0 && (
                       <div>
                         <b>★ {fmtN(meta.stars)}</b>
