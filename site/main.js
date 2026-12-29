@@ -26,6 +26,21 @@ const vids = new IntersectionObserver(
 );
 $$('video').forEach((v) => vids.observe(v));
 
+// the film starts again from the top when someone wants to hear it
+$$('[data-sound]').forEach((b) => {
+  const v = $('video', b.parentElement);
+  b.addEventListener('click', () => {
+    const on = v.muted;
+    v.muted = !on;
+    if (on) {
+      v.currentTime = 0;
+      v.play().catch(() => {});
+    }
+    b.setAttribute('aria-pressed', String(on));
+    b.textContent = on ? 'Sound off' : 'Play with sound';
+  });
+});
+
 // arrivals
 const once = new IntersectionObserver(
   (es) =>

@@ -259,6 +259,17 @@ h1 {
   padding: 3px 14px;
   border-radius: 6px;
 }
+.film video {
+  aspect-ratio: 16 / 9;
+}
+.film button {
+  position: absolute;
+  right: 14px;
+  bottom: 14px;
+}
+.film button.btn.ghost {
+  background: var(--win);
+}
 .hero-win {
   margin: clamp(48px, 7vw, 80px) auto 0;
 }

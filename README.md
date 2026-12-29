@@ -4,7 +4,7 @@
 
 <h3 align="center">See how the things you use every day really work.</h3>
 
-<p align="center"><a href="https://takeitapart.app/try/"><img src="docs/media/bento.webp" width="900" alt="Six everyday things come apart into layers. A layer is pulled out of autocorrect, then put back. A GitHub link is pasted, and the project opens into layers, then into a city where every file is a building and one click travels through it"></a></p>
+<p align="center"><a href="https://takeitapart.app/try/"><img src="docs/media/bento.webp" width="900" alt="Six everyday things come apart into layers. A layer is ripped out of one, then slammed back in. A GitHub link is typed, and the project bursts into files that land as a city, where one click travels from roof to roof"></a></p>
 
 <p align="center">
   <a href="https://takeitapart.app/try/"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/button-try-dark.png"><img src="docs/media/button-try.png" height="50" alt="Try it in your browser"></picture></a>

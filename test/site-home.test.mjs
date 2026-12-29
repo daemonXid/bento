@@ -50,7 +50,7 @@ const order = [
   'class="toy" data-toy hidden',
   'class="examples"',
   'class="hero-changes"',
-  'class="window hero-win"',
+  'class="window hero-win',
   'id="downloads"',
 ];
 check(
@@ -86,10 +86,10 @@ check(
   'two walkthroughs, Snake, the React challenge and PR #3 open /try, each marked to be counted',
 );
 check(
-  /src="media\/x-feed\.mp4"\s+poster="media\/x-feed\.jpg"/.test(hero) &&
-    fs.existsSync(path.join(root, 'site/media/x-feed.mp4')) &&
-    fs.existsSync(path.join(root, 'site/media/x-feed.jpg')),
-  'the recording is there for a laptop',
+  /src="media\/film\.mp4"\s+poster="media\/film\.jpg"/.test(hero) &&
+    fs.existsSync(path.join(root, 'site/media/film.mp4')) &&
+    fs.existsSync(path.join(root, 'site/media/film.jpg')),
+  'the film is there for a laptop',
 );
 // the block: its files load after main.js (it counts through it), and without JavaScript nothing empty shows
 {
