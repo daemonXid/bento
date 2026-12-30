@@ -106,9 +106,6 @@ function parserFor(p) {
   return /\.cjs$/i.test(p) ? javascriptLanguage.parser : jsxLanguage.parser;
 }
 
-// The search service also finds files beyond the sample in the map. Keep relative imports so
-// a handler can still be followed there. Don't guess which package owns a bare name. A
-// project alias (@/ or ~/) counts only when it names exactly one file in the project.
 /** A repo of several packages imports its own by name: @acme/lib/money is packages/lib/money.ts. Only when exactly one
  *  file here fits that name, so an outside library is never taken for this project's code. */
 export function ownPackageFile(spec, paths) {
@@ -122,6 +119,9 @@ export function ownPackageFile(spec, paths) {
   return found.length === 1 ? found[0] : '';
 }
 
+// The search service also finds files beyond the sample in the map. Keep relative imports so
+// a handler can still be followed there. Don't guess which package owns a bare name. A
+// project alias (@/ or ~/) counts only when it names exactly one file in the project.
 export function relativeFile(from, spec, paths) {
   let dir;
   if (spec.startsWith('.')) dir = from.split('/').slice(0, -1);

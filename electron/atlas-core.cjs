@@ -2298,8 +2298,8 @@ function analyzeFiles({ all, read, size = () => 0, root, name, max }) {
   sig.pip = [...new Set(sig.pip)];
   // (what only a pyproject.toml's test and dev groups ask for: `pip` keeps those too, as npm's devDependencies are)
   sig.pipDev = sig.pip.filter((x) => pipSeen.dev.has(x) && !pipSeen.run.has(x));
-  // go.mod and mix.exs name a Go or Elixir project's tools. Neither is always among the files on the map (go.mod
-  // has no language, so it never is), so they're looked up in the whole list.
+  // go.mod and mix.exs name a Go or Elixir project's tools. Neither is always among the files on the map, so they're
+  // looked up in the whole list.
   for (const p of all) {
     const manifest = /(?:^|\/)(go\.mod|mix\.exs)$/.exec(p)?.[1];
     if (!manifest || p.split('/').length > 4 || skipPath(p) || TESTY.test(p) || DOCSY.test(p))
@@ -2411,7 +2411,9 @@ function analyzeFiles({ all, read, size = () => 0, root, name, max }) {
   const onlyTypes = (i, names) =>
     names.length > 0 &&
     names.every((n) =>
-      new RegExp(`\\bexport\\s+(?:declare\\s+)?(?:type|interface)\\s+${n}\\b`).test(textAt(i)),
+      new RegExp(
+        `\\bexport\\s+(?:declare\\s+)?(?:type|interface)\\s+${n.replace(/\$/g, '\\$&')}(?![\\w$])`,
+      ).test(textAt(i)),
     );
   const runs = (i, j) => {
     let text = textAt(i);
@@ -2425,11 +2427,12 @@ function analyzeFiles({ all, read, size = () => 0, root, name, max }) {
         .replace(/\b(?:import|export)\s+type\s+[^'"]*?from\s*['"][^'"\n]+['"]/g, '')
         .replace(/\bimport\s*\{([^}]*)\}\s*from\s*['"]([^'"\n]+)['"]/g, (whole, list, spec) => {
           const names = list
-            .replace(/\/\/[^\n]*/g, '')
+            .replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, '')
             .split(',')
             .map((x) => x.trim())
             .filter((x) => x && !/^type\s/.test(x))
-            .map((x) => x.split(/\s+as\s+/)[0]);
+            .map((x) => x.split(/\s+as\s+/)[0])
+            .filter((x) => /^[\w$]+$/.test(x));
           const at = idx.get(resolveJs(files[i].p, spec) || '');
           return !names.length || (at === j && onlyTypes(j, names)) ? '' : whole;
         });

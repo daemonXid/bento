@@ -171,3 +171,22 @@ test('a repo’s own package is its own code; an outside one, or two that fit, i
   assert.equal(ownPackageFile('@me/a/x/y', paths), '');
   assert.equal(ownPackageFile('lodash/get', paths), '');
 });
+
+test('a comment or a $ in an import’s names never stops a project opening', () => {
+  const b = "import { a } from './a';\nexport const c = 1;\nexport const b = () => a();\n";
+  assert.deepEqual(
+    loops({
+      'src/a.ts':
+        "import { c } from './b';\nimport { b /* (the old name */ } from './b';\nexport const a = () => b(c);\n",
+      'src/b.ts': b,
+    }),
+    [['src/a.ts', 'src/b.ts']],
+  );
+  assert.deepEqual(
+    loops({
+      'src/a.ts': "import { $b } from './b';\nexport const a = 1;\n",
+      'src/b.ts': "import { a } from './a';\nexport type $b = typeof a;\n",
+    }),
+    [],
+  );
+});
