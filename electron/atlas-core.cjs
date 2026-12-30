@@ -5,7 +5,7 @@
 
 // the version of what analyze() finds; saved projects from an older one are read again (keep it equal to
 // ANALYSIS_VERSION in src/atlas/analyze.js)
-const ANALYSIS_VERSION = 13;
+const ANALYSIS_VERSION = 14;
 
 const SKIP = new Set([
   'node_modules',
@@ -537,6 +537,15 @@ const SERVER_DEPS = [
   'tonic',
   'serenity',
   'teloxide',
+];
+const GO_COMMANDS =
+  /^github\.com\/(spf13\/cobra|urfave\/cli|alecthomas\/kong|integrii\/flaggy|jesseduffield\/gocui|bep\/simplecobra|charmbracelet\/fang)(\/|$)/;
+// (a client uses gRPC as much as a server does, so it isn't here)
+const GO_WEB = [
+  ...SERVER_DEPS.filter((d) => /^github\.com\//.test(d)),
+  'github.com/flamego/flamego',
+  'gopkg.in/macaron.v1',
+  'connectrpc.com/connect',
 ];
 // folders and names that are a server's doors for certain (not cli/, cmd/ or main.go, which every command-line tool has)
 const DOOR_D = new Set([
@@ -2361,8 +2370,28 @@ function analyzeFiles({ all, read, size = () => 0, root, name, max }) {
   const START =
     /^(cmd\/[^/]+\/)?main\.go$|^(server|index|app|main)\.[cm]?[jt]s$|^(app|main|server)\.py$/;
   const serves = own.some((f) => f._t && SERVES.test(f._t) && (tiny || START.test(f.p)));
-  const serverOk =
-    anyDep(SERVER_DEPS) || serves || doors.length >= 2 || (tiny && doors.length >= 1);
+  // a Go program made of commands (Cobra and the like) says it's a command-line tool: talking to a server (an api/
+  // folder, gRPC) doesn't make it one. A web framework does, or a server/ of its own, or answering web requests in
+  // more than a file or two (Gogs, PocketBase and Caddy do in 5 to 40 of theirs; gh, Hugo and Helm in none to two).
+  const commands = goDeps.some((g) => GO_COMMANDS.test(g));
+  const answers = () => {
+    // (not a pretend server its tests or scripts put up)
+    const go = files.filter(
+      (f) =>
+        f.lang === 'Go' &&
+        f.sub !== 'tests' &&
+        !f.vendored &&
+        !/(^|\/)scripts?\/|mock|fake|test|twirp|integration/i.test(f.p),
+    );
+    const n = go.filter((f) => f._t && /\bhttp\.ResponseWriter\b/.test(f._t)).length;
+    return n >= 3 && n >= go.length * 0.01;
+  };
+  const serverOk = commands
+    ? anyDep(GO_WEB) ||
+      serves ||
+      answers() ||
+      serverFiles.filter((f) => /^(internal\/)?server\//.test(f.p)).length >= 3
+    : anyDep(SERVER_DEPS) || serves || doors.length >= 2 || (tiny && doors.length >= 1);
   if (!serverOk) for (const f of serverFiles) f.layer = 'logic';
   // (a model.py that builds a neural network is the brains, not where things are kept)
   for (const f of own)

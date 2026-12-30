@@ -13,6 +13,7 @@ Write for learners, not for developers.
 - **The first walkthrough sets off sooner** (in your browser), as soon as its block has opened.
 - **Your own project’s first picture is more honest**: an editor or a C library with a handlers or lambda folder isn’t drawn as a server, a helper script’s tools stay out of it, and it never says a project uses no outside tools when Bento just doesn’t know them.
 - **Go projects’ package lists are read**, so Bento sees what they’re built with.
+- **A command-line tool isn’t drawn as a web server** just because it talks to one, as GitHub’s own `gh` and Hugo were.
 - **“Built with” is more exact**: a tool only the tests use stays out of it, and Phoenix, Cobra and Bubble Tea are now known.
 - **Import loops are real ones**: files that only share a Go package or a Rust module, or import nothing but types, aren’t called a loop any more.
 - **A project’s story starts at a real button**, never a text field or something that deletes.

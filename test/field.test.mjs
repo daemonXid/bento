@@ -190,3 +190,19 @@ test('a comment or a $ in an import’s names never stops a project opening', ()
     [],
   );
 });
+
+test('a Go tool made of commands isn’t a server; one that answers web requests is (gh, hugo, pocketbase)', () => {
+  const mod =
+    'module example.com/x\n\nrequire (\n\tgithub.com/spf13/cobra v1.8.0\n\tgoogle.golang.org/grpc v1.8.0\n)\n';
+  /** @type {Record<string, string>} */
+  const gh = { 'go.mod': mod, 'cmd/gh/main.go': 'package main\n\nfunc main() {}\n' };
+  for (let i = 0; i < 12; i++) gh[`api/client${i}.go`] = `package api\n\nfunc C${i}() {}\n`;
+  const server = (files) => read(files).files.some((f) => f.layer === 'server');
+  assert.equal(server(gh), false);
+  const web = 'package apis\n\nfunc H(w http.ResponseWriter, r *http.Request) {}\n';
+  assert.equal(server({ ...gh, 'web/a.go': web, 'web/b.go': web, 'cmd/c.go': web }), true);
+  assert.equal(
+    server({ ...gh, 'go.mod': mod.replace('google.golang.org/grpc', 'github.com/go-chi/chi') }),
+    true,
+  );
+});
